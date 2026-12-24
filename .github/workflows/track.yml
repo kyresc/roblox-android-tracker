@@ -22,6 +22,6 @@ jobs:
       - run: |
           git config user.name "Tracker Bot"
           git config user.email "bot@github.com"
-          git add last_android_version.txt
-          git commit -m "Update Android version" || exit 0
+          git add last_android_version.txt last_solara_status.txt
+          git commit -m "Update tracker versions" || exit 0
           git push
