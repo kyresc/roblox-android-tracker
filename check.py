@@ -7,8 +7,8 @@ from google_play_scraper import app
 WEBHOOK_URL = os.environ["DISCORD_WEBHOOK"]
 
 # Your exact Role IDs
-ANDROID_ROLE_ID = "158516484665641296"
-SOLARA_ROLE_ID = "1585542000056159301"
+ANDROID_ROLE_ID = "1585164846645641296"
+SOLARA_ROLE_ID = "1585542003096158381"
 
 # Official icons for custom bot avatars & embed thumbnails
 ROBLOX_ICON = "https://wikimedia.org"
