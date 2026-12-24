@@ -49,7 +49,7 @@ if android_ver and android_ver != last_android:
     if last_android != "":
         requests.post(WEBHOOK_URL, json={
             "content": (
-                f"@everyone **Real Roblox Android Update Detected!**\n"
+                f"@Android Ping **Real Roblox Android Update Detected!**\n"
                 f"**New Version:** `{android_ver}`\n"
                 f"**Source:** {android_src}"
             )
@@ -103,7 +103,7 @@ if solara_state and solara_state != last_solara:
     if last_solara != "":
         requests.post(WEBHOOK_URL, json={
             "content": (
-                f"@everyone **Solara Executor Status / Version Change!**\n"
+                f"@Solara Ping **Solara Executor Status / Version Change!**\n"
                 f"**Solara Version:** `{solara_ver}`\n"
                 f"**Status:** `{solara_status}`\n"
                 f"**Supported Roblox Build:** `{target_rbx}`"
