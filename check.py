@@ -10,12 +10,12 @@ WEBHOOK_URL = os.environ["DISCORD_WEBHOOK"]
 ANDROID_ROLE_ID = "1585164846645641296"
 SOLARA_ROLE_ID = "1585542003096158381"
 
-# Official icons for custom bot avatars & embed thumbnails
-ROBLOX_ICON = "https://wikimedia.org"
-SOLARA_ICON = "https://getsolara.dev"
+# Direct raw GitHub URLs to the icons you uploaded in Step 1
+ROBLOX_ICON = "https://github.com/kyresc/roblox-android-tracker/blob/main/roblox.png?raw=true"
+SOLARA_ICON = "https://github.com/kyresc/roblox-android-tracker/blob/main/solara.png?raw=true"
 
 # ==========================================
-# 1. ROBLOX ANDROID TRACKER (BLUE EMBED)
+# 1. ROBLOX ANDROID TRACKER (GREEN EMBED)
 # ==========================================
 ANDROID_FILE = "last_android_version.txt"
 
@@ -56,20 +56,17 @@ if android_ver and android_ver != last_android:
     with open(ANDROID_FILE, "w") as f:
         f.write(android_ver)
     if last_android != "":
-        play_url = "https://google.com"
         requests.post(WEBHOOK_URL, json={
             "username": "Roblox Android",
             "avatar_url": ROBLOX_ICON,
             "content": f"<@&{ANDROID_ROLE_ID}>",
             "embeds": [{
                 "title": "📱 New Roblox Android Update Detected!",
-                "url": play_url,
-                "color": 3447003,  # Crisp Blue
+                "color": 3066993,  # Bright Green
                 "thumbnail": {"url": ROBLOX_ICON},
                 "fields": [
                     {"name": "New Version", "value": f"`{android_ver}`", "inline": True},
-                    {"name": "Source", "value": android_src, "inline": True},
-                    {"name": "Update Link", "value": f"[Open Google Play Store]({play_url})", "inline": False}
+                    {"name": "Source", "value": android_src, "inline": True}
                 ],
                 "footer": {"text": "Roblox Updates • Automated Cloud Tracker"},
                 "timestamp": datetime.now(timezone.utc).isoformat()
@@ -77,7 +74,7 @@ if android_ver and android_ver != last_android:
         }, timeout=10)
 
 # ==========================================
-# 2. SOLARA EXECUTOR TRACKER (GREEN / RED)
+# 2. SOLARA EXECUTOR TRACKER (PURPLE / RED)
 # ==========================================
 SOLARA_FILE = "last_solara_status.txt"
 
@@ -120,9 +117,9 @@ if solara_state and solara_state != last_solara:
     with open(SOLARA_FILE, "w") as f:
         f.write(solara_state)
     if last_solara != "":
-        # Bright Green (3066993) if working, Bright Red (15158332) if patched/down
-        embed_color = 3066993 if is_working else 15158332
-        status_emoji = "🟢" if is_working else "🔴"
+        # Purple (10181046) when working, Bright Red (15158332) when patched/down
+        embed_color = 10181046 if is_working else 15158332
+        status_emoji = "🟣" if is_working else "🔴"
         solara_site = "https://" + "getsolara.dev"
 
         requests.post(WEBHOOK_URL, json={
