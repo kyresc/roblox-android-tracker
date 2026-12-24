@@ -1,0 +1,27 @@
+name: Track Roblox Android Version
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests google-play-scraper
+      - env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: python check.py
+      - run: |
+          git config user.name "Tracker Bot"
+          git config user.email "bot@github.com"
+          git add last_android_version.txt
+          git commit -m "Update Android version" || exit 0
+          git push
