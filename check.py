@@ -1,12 +1,21 @@
 import os
 import re
+from datetime import datetime, timezone
 import requests
 from google_play_scraper import app
 
 WEBHOOK_URL = os.environ["DISCORD_WEBHOOK"]
 
+# Your exact Role IDs
+ANDROID_ROLE_ID = "158516484665641296"
+SOLARA_ROLE_ID = "1585542000056159301"
+
+# Official icons for custom bot avatars & embed thumbnails
+ROBLOX_ICON = "https://wikimedia.org"
+SOLARA_ICON = "https://getsolara.dev"
+
 # ==========================================
-# 1. ROBLOX ANDROID TRACKER
+# 1. ROBLOX ANDROID TRACKER (BLUE EMBED)
 # ==========================================
 ANDROID_FILE = "last_android_version.txt"
 
@@ -47,21 +56,32 @@ if android_ver and android_ver != last_android:
     with open(ANDROID_FILE, "w") as f:
         f.write(android_ver)
     if last_android != "":
+        play_url = "https://google.com"
         requests.post(WEBHOOK_URL, json={
-            "content": (
-                f"<@&1585164846645641296> **Real Roblox Android Update Detected!**\n"
-                f"**New Version:** `{android_ver}`\n"
-                f"**Source:** {android_src}"
-            )
+            "username": "Roblox Android",
+            "avatar_url": ROBLOX_ICON,
+            "content": f"<@&{ANDROID_ROLE_ID}>",
+            "embeds": [{
+                "title": "📱 New Roblox Android Update Detected!",
+                "url": play_url,
+                "color": 3447003,  # Crisp Blue
+                "thumbnail": {"url": ROBLOX_ICON},
+                "fields": [
+                    {"name": "New Version", "value": f"`{android_ver}`", "inline": True},
+                    {"name": "Source", "value": android_src, "inline": True},
+                    {"name": "Update Link", "value": f"[Open Google Play Store]({play_url})", "inline": False}
+                ],
+                "footer": {"text": "Roblox Updates • Automated Cloud Tracker"},
+                "timestamp": datetime.now(timezone.utc).isoformat()
+            }]
         }, timeout=10)
 
 # ==========================================
-# 2. SOLARA EXECUTOR TRACKER
+# 2. SOLARA EXECUTOR TRACKER (GREEN / RED)
 # ==========================================
 SOLARA_FILE = "last_solara_status.txt"
 
 def get_solara_status():
-    # Primary: WhatExpsAre.Online Solara API
     try:
         weao_url = "https://" + "whatexpsare.online/api/status/exploits/solara"
         headers = {"User-Agent": "WEAO-3PService"}
@@ -70,11 +90,10 @@ def get_solara_status():
         is_updated = data.get("updateStatus", False)
         rbx_ver = data.get("rbxversion", "Unknown")
         status_text = "WORKING / UPDATED" if is_updated else "PATCHED / DOWN"
-        return f"{version} | {status_text} | {rbx_ver}", version, status_text, rbx_ver
+        return f"{version} | {status_text} | {rbx_ver}", version, status_text, rbx_ver, is_updated
     except Exception as e:
         print(f"WEAO Solara check failed: {e}")
 
-    # Fallback: ScriptBlox Solara Tracker Page
     try:
         sb_url = "https://" + "scriptblox.com"
         resp = requests.get(sb_url, headers={"User-Agent": "Mozilla/5.0"}, timeout=15)
@@ -83,13 +102,13 @@ def get_solara_status():
         if ver_match:
             version = ver_match.group(1)
             rbx_ver = rbx_match.group(1) if rbx_match else "Unknown"
-            return f"{version} | LISTED | {rbx_ver}", version, "UPDATED", rbx_ver
+            return f"{version} | LISTED | {rbx_ver}", version, "UPDATED", rbx_ver, True
     except Exception as e:
         print(f"ScriptBlox fallback failed: {e}")
 
-    return None, None, None, None
+    return None, None, None, None, False
 
-solara_state, solara_ver, solara_status, target_rbx = get_solara_status()
+solara_state, solara_ver, solara_status, target_rbx, is_working = get_solara_status()
 print(f"Solara State: {solara_state}")
 
 last_solara = ""
@@ -101,11 +120,26 @@ if solara_state and solara_state != last_solara:
     with open(SOLARA_FILE, "w") as f:
         f.write(solara_state)
     if last_solara != "":
+        # Bright Green (3066993) if working, Bright Red (15158332) if patched/down
+        embed_color = 3066993 if is_working else 15158332
+        status_emoji = "🟢" if is_working else "🔴"
+        solara_site = "https://" + "getsolara.dev"
+
         requests.post(WEBHOOK_URL, json={
-            "content": (
-                f"<@&1585542003096158381> **Solara Executor Status / Version Change!**\n"
-                f"**Solara Version:** `{solara_ver}`\n"
-                f"**Status:** `{solara_status}`\n"
-                f"**Supported Roblox Build:** `{target_rbx}`"
-            )
+            "username": "Solara Status",
+            "avatar_url": SOLARA_ICON,
+            "content": f"<@&{SOLARA_ROLE_ID}>",
+            "embeds": [{
+                "title": f"{status_emoji} Solara Executor Status / Version Change!",
+                "url": solara_site,
+                "color": embed_color,
+                "thumbnail": {"url": SOLARA_ICON},
+                "fields": [
+                    {"name": "Solara Version", "value": f"`{solara_ver}`", "inline": True},
+                    {"name": "Status", "value": f"**{solara_status}**", "inline": True},
+                    {"name": "Supported Roblox Build", "value": f"`{target_rbx}`", "inline": False}
+                ],
+                "footer": {"text": "Roblox Updates • Official Domain: getsolara.dev"},
+                "timestamp": datetime.now(timezone.utc).isoformat()
+            }]
         }, timeout=10)
