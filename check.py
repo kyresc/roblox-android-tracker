@@ -9,10 +9,31 @@ WEBHOOK_URL = os.environ["DISCORD_WEBHOOK"]
 # Your exact Role IDs
 ANDROID_ROLE_ID = "1585164846645641296"
 SOLARA_ROLE_ID = "1585542003096158381"
+XENO_ROLE_ID = "1587460176905109574"  # <-- Replace with your Xeno Discord Role ID
 
-# Direct raw GitHub URLs to the icons you uploaded in Step 1
+# Direct raw GitHub URLs to your icons
 ROBLOX_ICON = "https://github.com/kyresc/roblox-android-tracker/blob/main/roblox.png?raw=true"
 SOLARA_ICON = "https://github.com/kyresc/roblox-android-tracker/blob/main/solara.png?raw=true"
+XENO_ICON = "https://github.com"  # <-- Upload xeno.png to your repo
+
+# ==========================================
+# HELPER: WEAO EXECUTOR STATUS CHECKER
+# ==========================================
+def get_weao_status(exploit_slug):
+    try:
+        weao_url = f"https://whatexpsare.online{exploit_slug}"
+        headers = {"User-Agent": "WEAO-3PService"}
+        data = requests.get(weao_url, headers=headers, timeout=15).json()
+        
+        version = data.get("version", "Unknown")
+        is_updated = data.get("updateStatus", False)
+        rbx_ver = data.get("rbxversion", "Unknown")
+        status_text = "WORKING / UPDATED" if is_updated else "PATCHED / DOWN"
+        
+        return f"{version} | {status_text} | {rbx_ver}", version, status_text, rbx_ver, is_updated
+    except Exception as e:
+        print(f"WEAO check failed for {exploit_slug}: {e}")
+        return None, None, None, None, False
 
 # ==========================================
 # 1. ROBLOX ANDROID TRACKER (GREEN EMBED)
@@ -31,7 +52,7 @@ def get_google_play_version():
 
 def get_apkpure_version():
     try:
-        url = "https://" + "apkpure.com"
+        url = "https://apkpure.com"
         headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
         resp = requests.get(url, headers=headers, timeout=15)
         match = re.search(r'"versionName"\s*:\s*"([0-9]+\.[0-9]+\.[0-9]+)"', resp.text)
@@ -78,34 +99,7 @@ if android_ver and android_ver != last_android:
 # ==========================================
 SOLARA_FILE = "last_solara_status.txt"
 
-def get_solara_status():
-    try:
-        weao_url = "https://" + "whatexpsare.online/api/status/exploits/solara"
-        headers = {"User-Agent": "WEAO-3PService"}
-        data = requests.get(weao_url, headers=headers, timeout=15).json()
-        version = data.get("version", "Unknown")
-        is_updated = data.get("updateStatus", False)
-        rbx_ver = data.get("rbxversion", "Unknown")
-        status_text = "WORKING / UPDATED" if is_updated else "PATCHED / DOWN"
-        return f"{version} | {status_text} | {rbx_ver}", version, status_text, rbx_ver, is_updated
-    except Exception as e:
-        print(f"WEAO Solara check failed: {e}")
-
-    try:
-        sb_url = "https://" + "scriptblox.com"
-        resp = requests.get(sb_url, headers={"User-Agent": "Mozilla/5.0"}, timeout=15)
-        ver_match = re.search(r'\b(0\.[0-9]+\.[0-9]+[a-z]?)\b', resp.text)
-        rbx_match = re.search(r'(version-[a-f0-9]{16})', resp.text)
-        if ver_match:
-            version = ver_match.group(1)
-            rbx_ver = rbx_match.group(1) if rbx_match else "Unknown"
-            return f"{version} | LISTED | {rbx_ver}", version, "UPDATED", rbx_ver, True
-    except Exception as e:
-        print(f"ScriptBlox fallback failed: {e}")
-
-    return None, None, None, None, False
-
-solara_state, solara_ver, solara_status, target_rbx, is_working = get_solara_status()
+solara_state, solara_ver, solara_status, solara_rbx, solara_working = get_weao_status("solara")
 print(f"Solara State: {solara_state}")
 
 last_solara = ""
@@ -117,10 +111,8 @@ if solara_state and solara_state != last_solara:
     with open(SOLARA_FILE, "w") as f:
         f.write(solara_state)
     if last_solara != "":
-        # Purple (10181046) when working, Bright Red (15158332) when patched/down
-        embed_color = 10181046 if is_working else 15158332
-        status_emoji = "🟣" if is_working else "🔴"
-        solara_site = "https://" + "getsolara.dev"
+        embed_color = 10181046 if solara_working else 15158332
+        status_emoji = "🟣" if solara_working else "🔴"
 
         requests.post(WEBHOOK_URL, json={
             "username": "Solara Status",
@@ -128,15 +120,55 @@ if solara_state and solara_state != last_solara:
             "content": f"<@&{SOLARA_ROLE_ID}>",
             "embeds": [{
                 "title": f"{status_emoji} Solara Executor Status / Version Change!",
-                "url": solara_site,
+                "url": "https://getsolara.dev",
                 "color": embed_color,
                 "thumbnail": {"url": SOLARA_ICON},
                 "fields": [
                     {"name": "Solara Version", "value": f"`{solara_ver}`", "inline": True},
                     {"name": "Status", "value": f"**{solara_status}**", "inline": True},
-                    {"name": "Supported Roblox Build", "value": f"`{target_rbx}`", "inline": False}
+                    {"name": "Supported Roblox Build", "value": f"`{solara_rbx}`", "inline": False}
                 ],
                 "footer": {"text": "Roblox Updates • Official Domain: getsolara.dev"},
+                "timestamp": datetime.now(timezone.utc).isoformat()
+            }]
+        }, timeout=10)
+
+# ==========================================
+# 3. XENO EXECUTOR TRACKER (BLUE / RED)
+# ==========================================
+XENO_FILE = "last_xeno_status.txt"
+
+xeno_state, xeno_ver, xeno_status, xeno_rbx, xeno_working = get_weao_status("xeno")
+print(f"Xeno State: {xeno_state}")
+
+last_xeno = ""
+if os.path.exists(XENO_FILE):
+    with open(XENO_FILE, "r") as f:
+        last_xeno = f.read().strip()
+
+if xeno_state and xeno_state != last_xeno:
+    with open(XENO_FILE, "w") as f:
+        f.write(xeno_state)
+    if last_xeno != "":
+        # Blue (3447003) when working, Bright Red (15158332) when patched/down
+        embed_color = 3447003 if xeno_working else 15158332
+        status_emoji = "🔵" if xeno_working else "🔴"
+
+        requests.post(WEBHOOK_URL, json={
+            "username": "Xeno Status",
+            "avatar_url": XENO_ICON,
+            "content": f"<@&{XENO_ROLE_ID}>",
+            "embeds": [{
+                "title": f"{status_emoji} Xeno Executor Status / Version Change!",
+                "url": "https://www.xeno.onl",
+                "color": embed_color,
+                "thumbnail": {"url": XENO_ICON},
+                "fields": [
+                    {"name": "Xeno Version", "value": f"`{xeno_ver}`", "inline": True},
+                    {"name": "Status", "value": f"**{xeno_status}**", "inline": True},
+                    {"name": "Supported Roblox Build", "value": f"`{xeno_rbx}`", "inline": False}
+                ],
+                "footer": {"text": "Roblox Updates • Official Domain: xeno.onl"},
                 "timestamp": datetime.now(timezone.utc).isoformat()
             }]
         }, timeout=10)
