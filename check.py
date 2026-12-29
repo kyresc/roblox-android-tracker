@@ -14,7 +14,7 @@ XENO_ROLE_ID = "1587460176905109574"  # <-- Replace with your Xeno Discord Role 
 # Direct raw GitHub URLs to your icons
 ROBLOX_ICON = "https://github.com/kyresc/roblox-android-tracker/blob/main/roblox.png?raw=true"
 SOLARA_ICON = "https://github.com/kyresc/roblox-android-tracker/blob/main/solara.png?raw=true"
-XENO_ICON = "https://github.com"  # <-- Upload xeno.png to your repo
+XENO_ICON = "https://github.com/kyresc/roblox-android-tracker/blob/main/xeno.png?raw=true"  # <-- Upload xeno.png to your repo
 
 # ==========================================
 # HELPER: WEAO EXECUTOR STATUS CHECKER
