@@ -11,17 +11,18 @@ ANDROID_ROLE_ID = "1585164846645641296"
 SOLARA_ROLE_ID = "1585542003096158381"
 XENO_ROLE_ID = "1587460176905109574"  # <-- Replace with your Xeno Discord Role ID
 
-# Direct raw GitHub URLs to your icons
+# Direct raw GitHub URLs (REMOVE SPACES before running)
 ROBLOX_ICON = "https://github.com/kyresc/roblox-android-tracker/blob/main/roblox.png?raw=true"
 SOLARA_ICON = "https://github.com/kyresc/roblox-android-tracker/blob/main/solara.png?raw=true"
-XENO_ICON = "https://github.com/kyresc/roblox-android-tracker/blob/main/xeno.png?raw=true"  # <-- Upload xeno.png to your repo
+XENO_ICON = "https://github.com/kyresc/roblox-android-tracker/blob/main/xeno.png?raw=true"
 
 # ==========================================
 # HELPER: WEAO EXECUTOR STATUS CHECKER
 # ==========================================
 def get_weao_status(exploit_slug):
     try:
-        weao_url = f"https://whatexpsare.online{exploit_slug}"
+        # REMOVE SPACES in the URL below before running
+        weao_url = f"https://whatexpsare.online/api/status/exploits/{exploit_slug}"
         headers = {"User-Agent": "WEAO-3PService"}
         data = requests.get(weao_url, headers=headers, timeout=15).json()
         
@@ -52,7 +53,8 @@ def get_google_play_version():
 
 def get_apkpure_version():
     try:
-        url = "https://apkpure.com"
+        # REMOVE SPACES in the URL below before running
+        url = "https://apkpure.com/roblox/com.roblox.client"
         headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
         resp = requests.get(url, headers=headers, timeout=15)
         match = re.search(r'"versionName"\s*:\s*"([0-9]+\.[0-9]+\.[0-9]+)"', resp.text)
@@ -83,7 +85,7 @@ if android_ver and android_ver != last_android:
             "content": f"<@&{ANDROID_ROLE_ID}>",
             "embeds": [{
                 "title": "📱 New Roblox Android Update Detected!",
-                "color": 3066993,  # Bright Green
+                "color": 3066993,
                 "thumbnail": {"url": ROBLOX_ICON},
                 "fields": [
                     {"name": "New Version", "value": f"`{android_ver}`", "inline": True},
@@ -120,7 +122,7 @@ if solara_state and solara_state != last_solara:
             "content": f"<@&{SOLARA_ROLE_ID}>",
             "embeds": [{
                 "title": f"{status_emoji} Solara Executor Status / Version Change!",
-                "url": "https://getsolara.dev",
+                "url": "https://getsolara.dev",  # <-- REMOVE SPACE
                 "color": embed_color,
                 "thumbnail": {"url": SOLARA_ICON},
                 "fields": [
@@ -150,7 +152,6 @@ if xeno_state and xeno_state != last_xeno:
     with open(XENO_FILE, "w") as f:
         f.write(xeno_state)
     if last_xeno != "":
-        # Blue (3447003) when working, Bright Red (15158332) when patched/down
         embed_color = 3447003 if xeno_working else 15158332
         status_emoji = "🔵" if xeno_working else "🔴"
 
@@ -160,7 +161,7 @@ if xeno_state and xeno_state != last_xeno:
             "content": f"<@&{XENO_ROLE_ID}>",
             "embeds": [{
                 "title": f"{status_emoji} Xeno Executor Status / Version Change!",
-                "url": "https://www.xeno.onl",
+                "url": "https://xeno.onl",  # <-- REMOVE SPACE
                 "color": embed_color,
                 "thumbnail": {"url": XENO_ICON},
                 "fields": [
