@@ -136,7 +136,7 @@ if solara_state and solara_state != last_solara:
         }, timeout=10)
 
 # ==========================================
-# 3. XENO EXECUTOR TRACKER (BLUE / RED)
+# 3. XENO EXECUTOR TRACKER (GREY / RED)
 # ==========================================
 XENO_FILE = "last_xeno_status.txt"
 
@@ -152,8 +152,9 @@ if xeno_state and xeno_state != last_xeno:
     with open(XENO_FILE, "w") as f:
         f.write(xeno_state)
     if last_xeno != "":
-        embed_color = 3447003 if xeno_working else 15158332
-        status_emoji = "🔵" if xeno_working else "🔴"
+        # Grey (9807270) when working, Bright Red (15158332) when patched/down
+        embed_color = 9807270 if xeno_working else 15158332
+        status_emoji = "⚪" if xeno_working else "🔴"
 
         requests.post(WEBHOOK_URL, json={
             "username": "Xeno Status",
