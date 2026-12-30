@@ -41,6 +41,19 @@ def get_weao_status(exploit_slug):
 # ==========================================
 ANDROID_FILE = "last_android_version.txt"
 
+def get_weao_android_version():
+    try:
+        # REMOVE SPACES in the URL below before running
+        weao_url = "https://whatexpsare.online/api/versions/current"
+        headers = {"User-Agent": "WEAO-3PService"}
+        data = requests.get(weao_url, headers=headers, timeout=15).json()
+        version = data.get("Android")
+        if version:
+            return version, "WEAO Live Tracker"
+    except Exception as e:
+        print(f"WEAO Android check failed: {e}")
+    return None, None
+
 def get_google_play_version():
     try:
         result = app("com.roblox.client", lang="en", country="us")
@@ -51,24 +64,28 @@ def get_google_play_version():
         print(f"Google Play check failed: {e}")
     return None, None
 
-def get_apkpure_version():
+def get_uptodown_version():
     try:
         # REMOVE SPACES in the URL below before running
-        url = "https://apkpure.com/roblox/com.roblox.client"
+        url = "https://uptodown.com/android"
         headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
         resp = requests.get(url, headers=headers, timeout=15)
-        match = re.search(r'"versionName"\s*:\s*"([0-9]+\.[0-9]+\.[0-9]+)"', resp.text)
+        match = re.search(r'class="version">([0-9]+\.[0-9]+\.[0-9]+)</div>', resp.text)
         if not match:
-            match = re.search(r'Version:\s*([0-9]+\.[0-9]+\.[0-9]+)', resp.text)
+            match = re.search(r'\b(2\.[0-9]{3}\.[0-9]+)\b', resp.text)
         if match:
-            return match.group(1), "APKPure"
+            return match.group(1), "Uptodown"
     except Exception as e:
-        print(f"APKPure fallback failed: {e}")
+        print(f"Uptodown fallback failed: {e}")
     return None, None
 
-android_ver, android_src = get_google_play_version()
+android_ver, android_src = get_weao_android_version()
 if not android_ver:
-    android_ver, android_src = get_apkpure_version()
+    android_ver, android_src = get_google_play_version()
+if not android_ver:
+    android_ver, android_src = get_uptodown_version()
+
+print(f"Android Version Detected: {android_ver} (Source: {android_src})")
 
 last_android = ""
 if os.path.exists(ANDROID_FILE):
