@@ -9,12 +9,12 @@ WEBHOOK_URL = os.environ["DISCORD_WEBHOOK"]
 # Your exact Role IDs
 ANDROID_ROLE_ID = "1585164846645641296"
 SOLARA_ROLE_ID = "1585542003096158381"
-XENO_ROLE_ID = "YOUR_XENO_ROLE_ID_HERE"  # <-- Replace with your Xeno Discord Role ID
+XENO_ROLE_ID = "1587460176905109574"  # <-- Replace with your Xeno Discord Role ID
 
 # Direct raw GitHub URLs (REMOVE SPACES before running)
-ROBLOX_ICON = "https:// github.com /kyresc/roblox-android-tracker/blob/main/roblox.png?raw=true"
-SOLARA_ICON = "https:// github.com /kyresc/roblox-android-tracker/blob/main/solara.png?raw=true"
-XENO_ICON = "https:// github.com /kyresc/roblox-android-tracker/blob/main/xeno.png?raw=true"
+ROBLOX_ICON = "https://github.com/kyresc/roblox-android-tracker/blob/main/roblox.png?raw=true"
+SOLARA_ICON = "https://github.com/kyresc/roblox-android-tracker/blob/main/solara.png?raw=true"
+XENO_ICON = "https://github.com/kyresc/roblox-android-tracker/blob/main/xeno.png?raw=true"
 
 # ==========================================
 # HELPER: WEAO EXECUTOR STATUS CHECKER
@@ -22,7 +22,7 @@ XENO_ICON = "https:// github.com /kyresc/roblox-android-tracker/blob/main/xeno.p
 def get_weao_status(exploit_slug):
     try:
         # REMOVE SPACES in the URL below before running
-        weao_url = f"https:// whatexpsare.online /api/status/exploits/{exploit_slug}"
+        weao_url = f"https://whatexpsare.online/api/status/exploits/{exploit_slug}"
         headers = {"User-Agent": "WEAO-3PService"}
         data = requests.get(weao_url, headers=headers, timeout=15).json()
         
@@ -54,7 +54,7 @@ def get_google_play_version():
 def get_apkpure_version():
     try:
         # REMOVE SPACES in the URL below before running
-        url = "https:// apkpure.com /roblox/com.roblox.client"
+        url = "https://apkpure.com/roblox/com.roblox.client"
         headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
         resp = requests.get(url, headers=headers, timeout=15)
         match = re.search(r'"versionName"\s*:\s*"([0-9]+\.[0-9]+\.[0-9]+)"', resp.text)
@@ -132,7 +132,7 @@ if solara_state and solara_state != last_solara:
             "content": f"<@&{SOLARA_ROLE_ID}>",
             "embeds": [{
                 "title": f"{status_emoji} Solara Executor Status / Version Change!",
-                "description": "Official Site: https:// getsolara.dev",  # <-- REMOVE SPACE
+                "description": "Official Site: https://getsolara.dev",  # <-- REMOVE SPACE
                 "color": embed_color,
                 "thumbnail": {"url": SOLARA_ICON},
                 "fields": [
@@ -177,7 +177,7 @@ if xeno_state and xeno_state != last_xeno:
             "content": f"<@&{XENO_ROLE_ID}>",
             "embeds": [{
                 "title": f"{status_emoji} Xeno Executor Status / Version Change!",
-                "description": "Official Site: https:// xeno.onl",  # <-- REMOVE SPACE
+                "description": "Official Site: https://xeno.onl",  # <-- REMOVE SPACE
                 "color": embed_color,
                 "thumbnail": {"url": XENO_ICON},
                 "fields": [
