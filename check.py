@@ -9,12 +9,12 @@ WEBHOOK_URL = os.environ["DISCORD_WEBHOOK"]
 # Your exact Role IDs
 ANDROID_ROLE_ID = "1585164846645641296"
 SOLARA_ROLE_ID = "1585542003096158381"
-XENO_ROLE_ID = "1587460176905109574"  # <-- Replace with your Xeno Discord Role ID
+XENO_ROLE_ID = "YOUR_XENO_ROLE_ID_HERE"  # <-- Replace with your Xeno Discord Role ID
 
 # Direct raw GitHub URLs (REMOVE SPACES before running)
-ROBLOX_ICON = "https://github.com/kyresc/roblox-android-tracker/blob/main/roblox.png?raw=true"
-SOLARA_ICON = "https://github.com/kyresc/roblox-android-tracker/blob/main/solara.png?raw=true"
-XENO_ICON = "https://github.com/kyresc/roblox-android-tracker/blob/main/xeno.png?raw=true"
+ROBLOX_ICON = "https:// github.com /kyresc/roblox-android-tracker/blob/main/roblox.png?raw=true"
+SOLARA_ICON = "https:// github.com /kyresc/roblox-android-tracker/blob/main/solara.png?raw=true"
+XENO_ICON = "https:// github.com /kyresc/roblox-android-tracker/blob/main/xeno.png?raw=true"
 
 # ==========================================
 # HELPER: WEAO EXECUTOR STATUS CHECKER
@@ -22,7 +22,7 @@ XENO_ICON = "https://github.com/kyresc/roblox-android-tracker/blob/main/xeno.png
 def get_weao_status(exploit_slug):
     try:
         # REMOVE SPACES in the URL below before running
-        weao_url = f"https://whatexpsare.online/api/status/exploits/{exploit_slug}"
+        weao_url = f"https:// whatexpsare.online /api/status/exploits/{exploit_slug}"
         headers = {"User-Agent": "WEAO-3PService"}
         data = requests.get(weao_url, headers=headers, timeout=15).json()
         
@@ -37,7 +37,7 @@ def get_weao_status(exploit_slug):
         return None, None, None, None, False
 
 # ==========================================
-# 1. ROBLOX ANDROID TRACKER (GREEN EMBED)
+# 1. ROBLOX ANDROID TRACKER (GREEN TEXT)
 # ==========================================
 ANDROID_FILE = "last_android_version.txt"
 
@@ -54,7 +54,7 @@ def get_google_play_version():
 def get_apkpure_version():
     try:
         # REMOVE SPACES in the URL below before running
-        url = "https://apkpure.com/roblox/com.roblox.client"
+        url = "https:// apkpure.com /roblox/com.roblox.client"
         headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
         resp = requests.get(url, headers=headers, timeout=15)
         match = re.search(r'"versionName"\s*:\s*"([0-9]+\.[0-9]+\.[0-9]+)"', resp.text)
@@ -79,6 +79,10 @@ if android_ver and android_ver != last_android:
     with open(ANDROID_FILE, "w") as f:
         f.write(android_ver)
     if last_android != "":
+        # \u001b[1;32m = Bold Green ANSI text
+        green_ver = f"```ansi\n\u001b[1;32m{android_ver}\u001b[0m\n```"
+        green_src = f"```ansi\n\u001b[1;32m{android_src}\u001b[0m\n```"
+
         requests.post(WEBHOOK_URL, json={
             "username": "Roblox Android",
             "avatar_url": ROBLOX_ICON,
@@ -88,8 +92,8 @@ if android_ver and android_ver != last_android:
                 "color": 3066993,
                 "thumbnail": {"url": ROBLOX_ICON},
                 "fields": [
-                    {"name": "New Version", "value": f"`{android_ver}`", "inline": True},
-                    {"name": "Source", "value": android_src, "inline": True}
+                    {"name": "New Version", "value": green_ver, "inline": True},
+                    {"name": "Source", "value": green_src, "inline": True}
                 ],
                 "footer": {"text": "Roblox Updates • Automated Cloud Tracker"},
                 "timestamp": datetime.now(timezone.utc).isoformat()
@@ -97,7 +101,7 @@ if android_ver and android_ver != last_android:
         }, timeout=10)
 
 # ==========================================
-# 2. SOLARA EXECUTOR TRACKER (PURPLE / RED)
+# 2. SOLARA EXECUTOR TRACKER (PURPLE TEXT)
 # ==========================================
 SOLARA_FILE = "last_solara_status.txt"
 
@@ -115,6 +119,12 @@ if solara_state and solara_state != last_solara:
     if last_solara != "":
         embed_color = 10181046 if solara_working else 15158332
         status_emoji = "🟣" if solara_working else "🔴"
+        # \u001b[1;35m = Bold Purple/Magenta ANSI text (Red \u001b[1;31m if down)
+        ansi_code = "\u001b[1;35m" if solara_working else "\u001b[1;31m"
+
+        purple_ver = f"```ansi\n{ansi_code}{solara_ver}\u001b[0m\n```"
+        purple_status = f"```ansi\n{ansi_code}{solara_status}\u001b[0m\n```"
+        purple_rbx = f"```ansi\n{ansi_code}{solara_rbx}\u001b[0m\n```"
 
         requests.post(WEBHOOK_URL, json={
             "username": "Solara Status",
@@ -122,13 +132,13 @@ if solara_state and solara_state != last_solara:
             "content": f"<@&{SOLARA_ROLE_ID}>",
             "embeds": [{
                 "title": f"{status_emoji} Solara Executor Status / Version Change!",
-                "url": "https://getsolara.dev",  # <-- REMOVE SPACE
+                "description": "Official Site: https:// getsolara.dev",  # <-- REMOVE SPACE
                 "color": embed_color,
                 "thumbnail": {"url": SOLARA_ICON},
                 "fields": [
-                    {"name": "Solara Version", "value": f"`{solara_ver}`", "inline": True},
-                    {"name": "Status", "value": f"**{solara_status}**", "inline": True},
-                    {"name": "Supported Roblox Build", "value": f"`{solara_rbx}`", "inline": False}
+                    {"name": "Solara Version", "value": purple_ver, "inline": True},
+                    {"name": "Status", "value": purple_status, "inline": True},
+                    {"name": "Supported Roblox Build", "value": purple_rbx, "inline": False}
                 ],
                 "footer": {"text": "Roblox Updates • Official Domain: getsolara.dev"},
                 "timestamp": datetime.now(timezone.utc).isoformat()
@@ -136,7 +146,7 @@ if solara_state and solara_state != last_solara:
         }, timeout=10)
 
 # ==========================================
-# 3. XENO EXECUTOR TRACKER (GREY / RED)
+# 3. XENO EXECUTOR TRACKER (WHITE TEXT)
 # ==========================================
 XENO_FILE = "last_xeno_status.txt"
 
@@ -152,9 +162,14 @@ if xeno_state and xeno_state != last_xeno:
     with open(XENO_FILE, "w") as f:
         f.write(xeno_state)
     if last_xeno != "":
-        # Grey (9807270) when working, Bright Red (15158332) when patched/down
         embed_color = 9807270 if xeno_working else 15158332
         status_emoji = "⚪" if xeno_working else "🔴"
+        # \u001b[1;37m = Bold White ANSI text (Red \u001b[1;31m if down)
+        ansi_code = "\u001b[1;37m" if xeno_working else "\u001b[1;31m"
+
+        white_ver = f"```ansi\n{ansi_code}{xeno_ver}\u001b[0m\n```"
+        white_status = f"```ansi\n{ansi_code}{xeno_status}\u001b[0m\n```"
+        white_rbx = f"```ansi\n{ansi_code}{xeno_rbx}\u001b[0m\n```"
 
         requests.post(WEBHOOK_URL, json={
             "username": "Xeno Status",
@@ -162,13 +177,13 @@ if xeno_state and xeno_state != last_xeno:
             "content": f"<@&{XENO_ROLE_ID}>",
             "embeds": [{
                 "title": f"{status_emoji} Xeno Executor Status / Version Change!",
-                "url": "https://xeno.onl",  # <-- REMOVE SPACE
+                "description": "Official Site: https:// xeno.onl",  # <-- REMOVE SPACE
                 "color": embed_color,
                 "thumbnail": {"url": XENO_ICON},
                 "fields": [
-                    {"name": "Xeno Version", "value": f"`{xeno_ver}`", "inline": True},
-                    {"name": "Status", "value": f"**{xeno_status}**", "inline": True},
-                    {"name": "Supported Roblox Build", "value": f"`{xeno_rbx}`", "inline": False}
+                    {"name": "Xeno Version", "value": white_ver, "inline": True},
+                    {"name": "Status", "value": white_status, "inline": True},
+                    {"name": "Supported Roblox Build", "value": white_rbx, "inline": False}
                 ],
                 "footer": {"text": "Roblox Updates • Official Domain: xeno.onl"},
                 "timestamp": datetime.now(timezone.utc).isoformat()
