@@ -209,24 +209,32 @@ if xeno_state and xeno_state != last_xeno:
 # ==========================================
 # 4. DELTA EXECUTOR TRACKER (DARK BLUE TEXT)
 # ==========================================
+from playwright.sync_api import sync_playwright
+
 DELTA_FILE = "last_delta_status.txt"
 
 def get_delta_live_status():
     try:
         # REPLACE " . " WITH "." BEFORE RUNNING
         url = "https://delta.filenetwork.vip/android.html"
-        headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
-        resp = requests.get(url, headers=headers, timeout=15)
-        match = re.search(r'Delta-(2\.[0-9]{3}\.[0-9]{3,4}(?:-[0-9]+)?)\.apk', resp.text)
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            page = browser.new_page()
+            page.goto(url, wait_until="networkidle", timeout=30000)
+            page.wait_for_timeout(3000)
+            rendered_text = page.inner_text("body")
+            browser.close()
+
+        match = re.search(r'Delta-(2\.[0-9]{3}\.[0-9]{3,4}(?:-[0-9]+)?)\.apk', rendered_text)
         if not match:
-            match = re.search(r'\b(2\.[0-9]{3}\.[0-9]{3,4}(?:-[0-9]+)?)\b', resp.text)
+            match = re.search(r'\b(2\.[0-9]{3}\.[0-9]{3,4}(?:-[0-9]+)?)\b', rendered_text)
         if match:
             ver = match.group(1)
             rbx_build = ver.split("-")[0]
             return f"{ver} | WORKING / UPDATED | {rbx_build}", ver, "WORKING / UPDATED", rbx_build, True
     except Exception as e:
         print(f"Delta official site check failed: {e}")
-    return get_weao_status("delta")
+    return None, None, None, None, False
 
 delta_state, delta_ver, delta_status, delta_rbx, delta_working = get_delta_live_status()
 print(f"Delta State: {delta_state}")
