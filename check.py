@@ -274,6 +274,7 @@ if delta_state and delta_state != last_delta:
 # 5. KRSCRIPTS WEBSITE TRACKER (GOOGLE SITES)
 # ==========================================
 import html
+from urllib.parse import unquote
 
 BOT_TOKEN = os.environ.get("DISCORD_BOT_TOKEN")
 SCRIPTS_CHANNEL_ID = os.environ.get("SCRIPTS_CHANNEL_ID")
@@ -316,11 +317,19 @@ def get_latest_site_script():
             lua_code = ""
             try:
                 sub_resp = requests.get(target_url, headers=headers, timeout=15)
-                block_text = re.sub(r'</(p|div|li|br|h[1-6])>', '\n', sub_resp.text, flags=re.IGNORECASE)
-                plain_sub = html.unescape(re.sub(r'<[^>]+>', '', block_text))
-                code_match = re.search(r'(loadstring\s*\([^\n\r]+)', plain_sub)
-                if code_match:
-                    lua_code = code_match.group(1).strip()
+                # 1. Check if page embeds our Cloudflare /copy?s=... URL
+                embed_match = re.search(r'/copy\?s=([^"\'&\s<>]+)', sub_resp.text)
+                if embed_match:
+                    raw_s = unquote(embed_match.group(1)).strip()
+                    full_s = raw_s if raw_s.startswith("http") else f"https://{raw_s}"
+                    lua_code = f'loadstring(game:HttpGet("{full_s}"))()'
+                else:
+                    # 2. Fallback: look for plain text loadstring(...) on the page
+                    block_text = re.sub(r'</(p|div|li|br|h[1-6])>', '\n', sub_resp.text, flags=re.IGNORECASE)
+                    plain_sub = html.unescape(re.sub(r'<[^>]+>', '', block_text))
+                    code_match = re.search(r'(loadstring\s*\([^\n\r]+)', plain_sub)
+                    if code_match:
+                        lua_code = code_match.group(1).strip()
             except Exception as sub_e:
                 print(f"Subpage script fetch failed: {sub_e}")
                 
@@ -332,6 +341,7 @@ def get_latest_site_script():
 site_state, script_title, script_desc, script_link, script_code = get_latest_site_script()
 print(f"Latest Website Script: {site_state}")
 print(f"Extracted Lua Code: {script_code}")
+print(f"Bot Token Loaded: {bool(BOT_TOKEN)} | Channel ID Loaded: {bool(SCRIPTS_CHANNEL_ID)}")
 
 last_site = ""
 if os.path.exists(SCRIPTS_FILE):
@@ -339,9 +349,10 @@ if os.path.exists(SCRIPTS_FILE):
         last_site = f.read().strip()
 
 if BOT_TOKEN and SCRIPTS_CHANNEL_ID and site_state and site_state != last_site:
-    with open(SCRIPTS_FILE, "w", encoding="utf-8") as f:
-        f.write(site_state)
-    if last_site != "":
+    if last_site == "":
+        with open(SCRIPTS_FILE, "w", encoding="utf-8") as f:
+            f.write(site_state)
+    else:
         ticks = chr(96) * 3
         clean_code = script_code.replace("`", "").strip() if script_code else ""
         desc_body = f"**Script:** {script_desc}\n\n🔗 **Page Link:** {script_link}"
@@ -353,7 +364,7 @@ if BOT_TOKEN and SCRIPTS_CHANNEL_ID and site_state and site_state != last_site:
             "embeds": [{
                 "title": f"📜 {script_title}",
                 "description": desc_body,
-                "color": 1752220,  # Turquoise (#1ABC9C)
+                "color": 1752220,
                 "thumbnail": {"url": K_ICON},
                 "footer": {"text": "KRscripts • Keyless Roblox Scripts"},
                 "timestamp": datetime.now(timezone.utc).isoformat()
@@ -375,9 +386,13 @@ if BOT_TOKEN and SCRIPTS_CHANNEL_ID and site_state and site_state != last_site:
             }]
 
         api_url = f"https://discord . com/api/v10/channels/{SCRIPTS_CHANNEL_ID}/messages".replace(" . ", ".")
-        requests.post(
+        res = requests.post(
             api_url,
             headers={"Authorization": f"Bot {BOT_TOKEN}", "Content-Type": "application/json"},
             json=payload,
             timeout=10
         )
+        print("Discord Bot API Status:", res.status_code, res.text)
+        if res.status_code in (200, 201):
+            with open(SCRIPTS_FILE, "w", encoding="utf-8") as f:
+                f.write(site_state)
