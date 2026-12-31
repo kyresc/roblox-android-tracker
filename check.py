@@ -303,7 +303,7 @@ def get_latest_site_script():
         for raw_href, slug, raw_inner in matches:
             if slug.lower() == "home":
                 continue
-            clean_txt = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', raw_inner)).strip()
+            clean_txt = html.unescape(re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', raw_inner))).strip()
             if not clean_txt:
                 continue
             full_url = f"https://sites . google . com{raw_href}" if raw_href.startswith("/") else raw_href
