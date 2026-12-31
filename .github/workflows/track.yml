@@ -19,15 +19,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install requests google-play-scraper playwright
-      - run: playwright install chromium
+      - run: pip install requests google-play-scraper
       - env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          SCRIPTS_WEBHOOK: ${{ secrets.SCRIPTS_WEBHOOK }}
         run: python check.py
       - run: |
           git config user.name "Tracker Bot"
           git config user.email "bot@github.com"
-          git add last_android_version.txt last_solara_status.txt last_xeno_status.txt last_delta_status.txt
+          git add last_android_version.txt last_solara_status.txt last_xeno_status.txt last_delta_status.txt last_website_script.txt
           git commit -m "Update tracker versions" || exit 0
           git pull --rebase
           git push
