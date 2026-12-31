@@ -211,7 +211,24 @@ if xeno_state and xeno_state != last_xeno:
 # ==========================================
 DELTA_FILE = "last_delta_status.txt"
 
-delta_state, delta_ver, delta_status, delta_rbx, delta_working = get_weao_status("delta")
+def get_delta_live_status():
+    try:
+        # REPLACE " . " WITH "." BEFORE RUNNING
+        url = "https://delta.filenetwork.vip/android.html"
+        headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
+        resp = requests.get(url, headers=headers, timeout=15)
+        match = re.search(r'Delta-(2\.[0-9]{3}\.[0-9]{3,4}(?:-[0-9]+)?)\.apk', resp.text)
+        if not match:
+            match = re.search(r'\b(2\.[0-9]{3}\.[0-9]{3,4}(?:-[0-9]+)?)\b', resp.text)
+        if match:
+            ver = match.group(1)
+            rbx_build = ver.split("-")[0]
+            return f"{ver} | WORKING / UPDATED | {rbx_build}", ver, "WORKING / UPDATED", rbx_build, True
+    except Exception as e:
+        print(f"Delta official site check failed: {e}")
+    return get_weao_status("delta")
+
+delta_state, delta_ver, delta_status, delta_rbx, delta_working = get_delta_live_status()
 print(f"Delta State: {delta_state}")
 
 last_delta = ""
@@ -237,7 +254,7 @@ if delta_state and delta_state != last_delta:
             "content": f"<@&{DELTA_ROLE_ID}>",
             "embeds": [{
                 "title": f"{status_emoji} Delta Executor Status / Version Change!",
-                "description": "Official Site: https://delta-executor.com",
+                "description": "Official Site: https://delta.filenetwork.vip/android.html",
                 "color": embed_color,
                 "thumbnail": {"url": DELTA_ICON},
                 "fields": [
@@ -245,7 +262,7 @@ if delta_state and delta_state != last_delta:
                     {"name": "Status", "value": blue_status, "inline": True},
                     {"name": "Supported Roblox Build", "value": blue_rbx, "inline": False}
                 ],
-                "footer": {"text": "Roblox Updates • Official Domain: delta-executor.com"},
+                "footer": {"text": "Roblox Updates • Official Domain: delta.filenetwork.vip"},
                 "timestamp": datetime.now(timezone.utc).isoformat()
             }]
         }, timeout=10)
