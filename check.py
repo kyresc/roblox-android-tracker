@@ -269,3 +269,66 @@ if delta_state and delta_state != last_delta:
                 "timestamp": datetime.now(timezone.utc).isoformat()
             }]
         }, timeout=10)
+
+# ==========================================
+# 5. KRSCRIPTS WEBSITE TRACKER (GOOGLE SITES)
+# ==========================================
+SCRIPTS_WEBHOOK = os.environ.get("SCRIPTS_WEBHOOK")
+SCRIPT_ROLE_ID = "1588045596407636088"
+SITE_URL = "https://sites.google.com/view/krscripts"  # <-- REPLACE WITH YOUR LINK & REMOVE SPACES
+SCRIPTS_FILE = "last_website_script.txt"
+
+def get_latest_site_script():
+    try:
+        headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
+        resp = requests.get(SITE_URL, headers=headers, timeout=15)
+        
+        section = resp.text.split("Recent Scripts", 1)[-1]
+        link_match = re.search(r'<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', section, re.DOTALL)
+        if link_match:
+            raw_href = link_match.group(1)
+            link_text = re.sub(r'<[^>]+>', ' ', link_match.group(2)).strip()
+            link_text = re.sub(r'\s+', ' ', link_text)
+            
+            after_link = section[link_match.end():link_match.end() + 800]
+            clean_lines = [
+                re.sub(r'\s+', ' ', line).strip()
+                for line in re.sub(r'<[^>]+>', '\n', after_link).splitlines()
+                if line.strip()
+            ]
+            desc = clean_lines[0] if clean_lines else "New keyless script available!"
+            
+            base = "https://sites . google . com".replace(" . ", ".")
+            full_url = f"{base}{raw_href}" if raw_href.startswith("/") else raw_href
+            
+            if link_text:
+                return f"{link_text} | {full_url}", link_text, desc, full_url
+    except Exception as e:
+        print(f"KRscripts check failed: {e}")
+    return None, None, None, None
+
+site_state, script_title, script_desc, script_link = get_latest_site_script()
+print(f"Latest Website Script: {site_state}")
+
+last_site = ""
+if os.path.exists(SCRIPTS_FILE):
+    with open(SCRIPTS_FILE, "r", encoding="utf-8") as f:
+        last_site = f.read().strip()
+
+if SCRIPTS_WEBHOOK and site_state and site_state != last_site:
+    with open(SCRIPTS_FILE, "w", encoding="utf-8") as f:
+        f.write(site_state)
+    if last_site != "":
+        requests.post(SCRIPTS_WEBHOOK, json={
+            "username": "KRscripts Updates",
+            "avatar_url": ROBLOX_ICON,
+            "content": f"<@&{SCRIPT_ROLE_ID}>",
+            "embeds": [{
+                "title": f"📜 {script_title}",
+                "description": f"**Features:** {script_desc}\n\n🔗 **Get the Script:** {script_link}",
+                "color": 3066993,
+                "thumbnail": {"url": ROBLOX_ICON},
+                "footer": {"text": "KRscripts • Keyless Roblox Scripts"},
+                "timestamp": datetime.now(timezone.utc).isoformat()
+            }]
+        }, timeout=10)
