@@ -344,17 +344,17 @@ if SCRIPTS_WEBHOOK and site_state and site_state != last_site:
     with open(SCRIPTS_FILE, "w", encoding="utf-8") as f:
         f.write(site_state)
     if last_site != "":
-        desc_body = f"**Script:** {script_desc}\n\n🔗 **Page Link:** {script_link}"
+        msg_content = f"<@&{SCRIPT_ROLE_ID}>"
         if script_code:
-            desc_body += f"\n\n📋 **Copy Script:**\n```lua\n{script_code}\n```"
+            msg_content += f"\n```lua\n{script_code}\n```"
             
         requests.post(SCRIPTS_WEBHOOK, json={
             "username": "KRscripts Updates",
             "avatar_url": K_ICON,
-            "content": f"<@&{SCRIPT_ROLE_ID}>",
+            "content": msg_content,
             "embeds": [{
                 "title": f"📜 {script_title}",
-                "description": desc_body,
+                "description": f"**Script:** {script_desc}\n\n🔗 **Page Link:** {script_link}",
                 "color": 1752220,  # Turquoise (#1ABC9C)
                 "thumbnail": {"url": K_ICON},
                 "footer": {"text": "KRscripts • Keyless Roblox Scripts"},
