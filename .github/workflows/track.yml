@@ -22,7 +22,8 @@ jobs:
       - run: pip install requests google-play-scraper
       - env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
-          SCRIPTS_WEBHOOK: ${{ secrets.SCRIPTS_WEBHOOK }}
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          SCRIPTS_CHANNEL_ID: ${{ secrets.SCRIPTS_CHANNEL_ID }}
         run: python check.py
       - run: |
           git config user.name "Tracker Bot"
