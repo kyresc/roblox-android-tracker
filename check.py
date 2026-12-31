@@ -340,14 +340,14 @@ if os.path.exists(SCRIPTS_FILE):
     with open(SCRIPTS_FILE, "r", encoding="utf-8") as f:
         last_site = f.read().strip()
 
-if SCRIPTS_WEBHOOK and site_state and site_state != last_site:
+BOT_TOKEN = os.environ.get("DISCORD_BOT_TOKEN")
+SCRIPTS_CHANNEL_ID = os.environ.get("SCRIPTS_CHANNEL_ID")
+
+if BOT_TOKEN and SCRIPTS_CHANNEL_ID and site_state and site_state != last_site:
     with open(SCRIPTS_FILE, "w", encoding="utf-8") as f:
         f.write(site_state)
     if last_site != "":
-        # 1. Send the Turquoise Embed + Role Ping
-        requests.post(SCRIPTS_WEBHOOK, json={
-            "username": "KRscripts Updates",
-            "avatar_url": K_ICON,
+        payload = {
             "content": f"<@&{SCRIPT_ROLE_ID}>",
             "embeds": [{
                 "title": f"📜 {script_title}",
@@ -357,13 +357,25 @@ if SCRIPTS_WEBHOOK and site_state and site_state != last_site:
                 "footer": {"text": "KRscripts • Keyless Roblox Scripts"},
                 "timestamp": datetime.now(timezone.utc).isoformat()
             }]
-        }, timeout=10)
+        }
 
-        # 2. Send the Script Code Block by itself so mobile users can copy it cleanly
-        if script_code:
-            ticks = chr(96) * 3
-            requests.post(SCRIPTS_WEBHOOK, json={
-                "username": "KRscripts Updates",
-                "avatar_url": K_ICON,
-                "content": f"{ticks}lua\n{script_code}\n{ticks}"
-            }, timeout=10)
+        # Attach real clickable "Copy Script" button if loadstring fits within Discord's 100-char custom_id limit
+        if script_code and len(f"copy:{script_code}") <= 100:
+            payload["components"] = [{
+                "type": 1,
+                "components": [{
+                    "type": 2,
+                    "style": 3,  # 3 = Green button (use 1 for Blurple, 2 for Grey)
+                    "label": "Copy Script",
+                    "emoji": {"name": "📋"},
+                    "custom_id": f"copy:{script_code}"
+                }]
+            }]
+
+        api_url = f"https://discord . com/api/v10/channels/{SCRIPTS_CHANNEL_ID}/messages".replace(" . ", ".")
+        requests.post(
+            api_url,
+            headers={"Authorization": f"Bot {BOT_TOKEN}", "Content-Type": "application/json"},
+            json=payload,
+            timeout=10
+        )
