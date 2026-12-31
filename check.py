@@ -275,7 +275,8 @@ if delta_state and delta_state != last_delta:
 # ==========================================
 import html
 
-SCRIPTS_WEBHOOK = os.environ.get("SCRIPTS_WEBHOOK")
+BOT_TOKEN = os.environ.get("DISCORD_BOT_TOKEN")
+SCRIPTS_CHANNEL_ID = os.environ.get("SCRIPTS_CHANNEL_ID")
 SCRIPT_ROLE_ID = "1588045596407636088"
 SITE_URL = "https://sites.google.com/view/krscripts"  # REMOVE SPACES
 K_ICON = "https://github.com/kyresc/roblox-android-tracker/blob/main/k.png?raw=true"  # REMOVE SPACES
@@ -312,7 +313,6 @@ def get_latest_site_script():
             game_name = items[0]
             script_desc = items[1] if len(items) > 1 else "New keyless script available!"
             
-            # Fetch the script subpage, join inline <span> tags without newlines, and decode HTML entities
             lua_code = ""
             try:
                 sub_resp = requests.get(target_url, headers=headers, timeout=15)
@@ -321,8 +321,6 @@ def get_latest_site_script():
                 code_match = re.search(r'(loadstring\s*\([^\n\r]+)', plain_sub)
                 if code_match:
                     lua_code = code_match.group(1).strip()
-                else:
-                    print("Subpage debug:", plain_sub[-500:])
             except Exception as sub_e:
                 print(f"Subpage script fetch failed: {sub_e}")
                 
@@ -340,9 +338,6 @@ if os.path.exists(SCRIPTS_FILE):
     with open(SCRIPTS_FILE, "r", encoding="utf-8") as f:
         last_site = f.read().strip()
 
-BOT_TOKEN = os.environ.get("DISCORD_BOT_TOKEN")
-SCRIPTS_CHANNEL_ID = os.environ.get("SCRIPTS_CHANNEL_ID")
-
 if BOT_TOKEN and SCRIPTS_CHANNEL_ID and site_state and site_state != last_site:
     with open(SCRIPTS_FILE, "w", encoding="utf-8") as f:
         f.write(site_state)
@@ -359,20 +354,21 @@ if BOT_TOKEN and SCRIPTS_CHANNEL_ID and site_state and site_state != last_site:
             }]
         }
 
-        # Attach real clickable "Copy Script" button if loadstring fits within Discord's 100-char custom_id limit
-        if script_code and len(f"copy:{script_code}") <= 100:
+        url_in_code = re.search(r'https?://([^"\']+)', script_code) if script_code else None
+        if url_in_code:
+            short_url = url_in_code.group(1)[:94]
             payload["components"] = [{
                 "type": 1,
                 "components": [{
                     "type": 2,
-                    "style": 3,  # 3 = Green button (use 1 for Blurple, 2 for Grey)
+                    "style": 3,
                     "label": "Copy Script",
                     "emoji": {"name": "📋"},
-                    "custom_id": f"copy:{script_code}"
+                    "custom_id": f"copy:{short_url}"
                 }]
             }]
 
-        api_url = f"https://discord . com/api/v10/channels/{SCRIPTS_CHANNEL_ID}/messages".replace(" . ", ".")
+        api_url = f"https://discord.com/api/v10/channels/{SCRIPTS_CHANNEL_ID}/messages".replace(" . ", ".")
         requests.post(
             api_url,
             headers={"Authorization": f"Bot {BOT_TOKEN}", "Content-Type": "application/json"},
