@@ -344,14 +344,11 @@ if SCRIPTS_WEBHOOK and site_state and site_state != last_site:
     with open(SCRIPTS_FILE, "w", encoding="utf-8") as f:
         f.write(site_state)
     if last_site != "":
-        msg_content = f"<@&{SCRIPT_ROLE_ID}>"
-        if script_code:
-            msg_content += f"\n```lua\n{script_code}\n```"
-            
+        # 1. Send the Turquoise Embed + Role Ping
         requests.post(SCRIPTS_WEBHOOK, json={
             "username": "KRscripts Updates",
             "avatar_url": K_ICON,
-            "content": msg_content,
+            "content": f"<@&{SCRIPT_ROLE_ID}>",
             "embeds": [{
                 "title": f"📜 {script_title}",
                 "description": f"**Script:** {script_desc}\n\n🔗 **Page Link:** {script_link}",
@@ -361,3 +358,12 @@ if SCRIPTS_WEBHOOK and site_state and site_state != last_site:
                 "timestamp": datetime.now(timezone.utc).isoformat()
             }]
         }, timeout=10)
+
+        # 2. Send the Script Code Block by itself so mobile users can copy it cleanly
+        if script_code:
+            ticks = chr(96) * 3
+            requests.post(SCRIPTS_WEBHOOK, json={
+                "username": "KRscripts Updates",
+                "avatar_url": K_ICON,
+                "content": f"{ticks}lua\n{script_code}\n{ticks}"
+            }, timeout=10)
