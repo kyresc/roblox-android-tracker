@@ -9,19 +9,21 @@ WEBHOOK_URL = os.environ["DISCORD_WEBHOOK"]
 # Your exact Role IDs
 ANDROID_ROLE_ID = "1585164846645641296"
 SOLARA_ROLE_ID = "1585542003096158381"
-XENO_ROLE_ID = "1587460176905109574"  # <-- Replace with your Xeno Discord Role ID
+XENO_ROLE_ID = "1587460176905109574"
+DELTA_ROLE_ID = "1588021702888267837"
 
-# Direct raw GitHub URLs (REMOVE SPACES before running)
+# Direct raw GitHub URLs (REPLACE " . " WITH "." BEFORE RUNNING)
 ROBLOX_ICON = "https://github.com/kyresc/roblox-android-tracker/blob/main/roblox.png?raw=true"
 SOLARA_ICON = "https://github.com/kyresc/roblox-android-tracker/blob/main/solara.png?raw=true"
 XENO_ICON = "https://github.com/kyresc/roblox-android-tracker/blob/main/xeno.png?raw=true"
+DELTA_ICON = "https://github.com/kyresc/roblox-android-tracker/blob/main/delta.png?raw=true"
 
 # ==========================================
 # HELPER: WEAO EXECUTOR STATUS CHECKER
 # ==========================================
 def get_weao_status(exploit_slug):
     try:
-        # REMOVE SPACES in the URL below before running
+        # REPLACE " . " WITH "." BEFORE RUNNING
         weao_url = f"https://whatexpsare.online/api/status/exploits/{exploit_slug}"
         headers = {"User-Agent": "WEAO-3PService"}
         data = requests.get(weao_url, headers=headers, timeout=15).json()
@@ -43,7 +45,7 @@ ANDROID_FILE = "last_android_version.txt"
 
 def get_uptodown_version():
     try:
-        # REMOVE SPACES in the URL below before running
+        # REPLACE " . " WITH "." BEFORE RUNNING
         url = "https://roblox.en.uptodown.com/android"
         headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
         resp = requests.get(url, headers=headers, timeout=15)
@@ -58,7 +60,7 @@ def get_uptodown_version():
 
 def get_aptoide_version():
     try:
-        # REMOVE SPACES in the URL below before running
+        # REPLACE " . " WITH "." BEFORE RUNNING
         url = "https://roblox-game.en.aptoide.com/app"
         headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
         resp = requests.get(url, headers=headers, timeout=15)
@@ -96,7 +98,6 @@ if android_ver and android_ver != last_android:
     with open(ANDROID_FILE, "w") as f:
         f.write(android_ver)
     if last_android != "":
-        # \u001b[1;32m = Bold Green ANSI text
         green_ver = f"```ansi\n\u001b[1;32m{android_ver}\u001b[0m\n```"
         green_src = f"```ansi\n\u001b[1;32m{android_src}\u001b[0m\n```"
 
@@ -136,7 +137,6 @@ if solara_state and solara_state != last_solara:
     if last_solara != "":
         embed_color = 10181046 if solara_working else 15158332
         status_emoji = "🟣" if solara_working else "🔴"
-        # \u001b[1;35m = Bold Purple/Magenta ANSI text (Red \u001b[1;31m if down)
         ansi_code = "\u001b[1;35m" if solara_working else "\u001b[1;31m"
 
         purple_ver = f"```ansi\n{ansi_code}{solara_ver}\u001b[0m\n```"
@@ -149,7 +149,7 @@ if solara_state and solara_state != last_solara:
             "content": f"<@&{SOLARA_ROLE_ID}>",
             "embeds": [{
                 "title": f"{status_emoji} Solara Executor Status / Version Change!",
-                "description": "Official Site: https://getsolara.dev",  # <-- REMOVE SPACE
+                "description": "Official Site: https://getsolara . dev",
                 "color": embed_color,
                 "thumbnail": {"url": SOLARA_ICON},
                 "fields": [
@@ -157,7 +157,7 @@ if solara_state and solara_state != last_solara:
                     {"name": "Status", "value": purple_status, "inline": True},
                     {"name": "Supported Roblox Build", "value": purple_rbx, "inline": False}
                 ],
-                "footer": {"text": "Roblox Updates • Official Domain: getsolara.dev"},
+                "footer": {"text": "Roblox Updates • Official Domain: getsolara . dev"},
                 "timestamp": datetime.now(timezone.utc).isoformat()
             }]
         }, timeout=10)
@@ -181,7 +181,6 @@ if xeno_state and xeno_state != last_xeno:
     if last_xeno != "":
         embed_color = 9807270 if xeno_working else 15158332
         status_emoji = "⚪" if xeno_working else "🔴"
-        # \u001b[1;37m = Bold White ANSI text (Red \u001b[1;31m if down)
         ansi_code = "\u001b[1;37m" if xeno_working else "\u001b[1;31m"
 
         white_ver = f"```ansi\n{ansi_code}{xeno_ver}\u001b[0m\n```"
@@ -194,7 +193,7 @@ if xeno_state and xeno_state != last_xeno:
             "content": f"<@&{XENO_ROLE_ID}>",
             "embeds": [{
                 "title": f"{status_emoji} Xeno Executor Status / Version Change!",
-                "description": "Official Site: https://xeno.onl",  # <-- REMOVE SPACE
+                "description": "Official Site: https://xeno . onl",
                 "color": embed_color,
                 "thumbnail": {"url": XENO_ICON},
                 "fields": [
@@ -202,7 +201,41 @@ if xeno_state and xeno_state != last_xeno:
                     {"name": "Status", "value": white_status, "inline": True},
                     {"name": "Supported Roblox Build", "value": white_rbx, "inline": False}
                 ],
-                "footer": {"text": "Roblox Updates • Official Domain: xeno.onl"},
+                "footer": {"text": "Roblox Updates • Official Domain: xeno . onl"},
                 "timestamp": datetime.now(timezone.utc).isoformat()
             }]
         }, timeout=10)
+
+# ==========================================
+# 4. DELTA EXECUTOR TRACKER (DARK BLUE TEXT)
+# ==========================================
+DELTA_FILE = "last_delta_status.txt"
+
+delta_state, delta_ver, delta_status, delta_rbx, delta_working = get_weao_status("delta")
+print(f"Delta State: {delta_state}")
+
+last_delta = ""
+if os.path.exists(DELTA_FILE):
+    with open(DELTA_FILE, "r") as f:
+        last_delta = f.read().strip()
+
+if delta_state and delta_state != last_delta:
+    with open(DELTA_FILE, "w") as f:
+        f.write(delta_state)
+    if last_delta != "":
+        # 2123412 = Dark Blue (#206694)
+        embed_color = 2123412 if delta_working else 15158332
+        status_emoji = "🔵" if delta_working else "🔴"
+        # \u001b[1;34m = Bold Blue ANSI text (Red \u001b[1;31m if down)
+        ansi_code = "\u001b[1;34m" if delta_working else "\u001b[1;31m"
+
+        blue_ver = f"```ansi\n{ansi_code}{delta_ver}\u001b[0m\n```"
+        blue_status = f"```ansi\n{ansi_code}{delta_status}\u001b[0m\n```"
+        blue_rbx = f"```ansi\n{ansi_code}{delta_rbx}\u001b[0m\n```"
+
+        requests.post(WEBHOOK_URL, json={
+            "username": "Delta Status",
+            "avatar_url": DELTA_ICON,
+            "content": f"<@&{DELTA_ROLE_ID}>",
+            "embeds": [{
+                "title": f"{status_emoji} Delta Executor Status / Version Change!",
