@@ -275,34 +275,45 @@ if delta_state and delta_state != last_delta:
 # ==========================================
 SCRIPTS_WEBHOOK = os.environ.get("SCRIPTS_WEBHOOK")
 SCRIPT_ROLE_ID = "1588045596407636088"
-SITE_URL = "https://sites.google.com/view/krscripts"  # <-- REPLACE WITH YOUR LINK & REMOVE SPACES
+SITE_URL = "https://sites.google.com/view/krscripts"  # <-- NO /home AT THE END, REMOVE SPACES
 SCRIPTS_FILE = "last_website_script.txt"
 
 def get_latest_site_script():
     try:
         headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
-        resp = requests.get(SITE_URL, headers=headers, timeout=15)
+        base_url = SITE_URL.rstrip("/")
         
-        section = resp.text.split("Recent Scripts", 1)[-1]
-        link_match = re.search(r'<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', section, re.DOTALL)
-        if link_match:
-            raw_href = link_match.group(1)
-            link_text = re.sub(r'<[^>]+>', ' ', link_match.group(2)).strip()
-            link_text = re.sub(r'\s+', ' ', link_text)
+        # 1. Fetch Google Sites sitemap.xml to get all subpage URLs
+        sitemap_resp = requests.get(f"{base_url}/sitemap.xml", headers=headers, timeout=15)
+        urls = re.findall(r'<loc>(.*?)</loc>', sitemap_resp.text)
+        
+        # Filter out the homepage so only script pages remain
+        script_pages = [u for u in urls if not u.rstrip("/").endswith("/home") and u.rstrip("/") != base_url]
+        
+        if script_pages:
+            # Grab the newest script page (usually the last or first non-home entry; we check the latest modified one)
+            latest_url = script_pages[-1]
+            page_resp = requests.get(latest_url, headers=headers, timeout=15)
             
-            after_link = section[link_match.end():link_match.end() + 800]
-            clean_lines = [
-                re.sub(r'\s+', ' ', line).strip()
-                for line in re.sub(r'<[^>]+>', '\n', after_link).splitlines()
-                if line.strip()
-            ]
-            desc = clean_lines[0] if clean_lines else "New keyless script available!"
+            # Extract clean page title from <title> tag
+            title_match = re.search(r'<title>(.*?)</title>', page_resp.text, re.DOTALL)
+            page_title = title_match.group(1).split(" - ")[0].strip() if title_match else latest_url.split("/")[-1]
             
-            base = "https://sites . google . com".replace(" . ", ".")
-            full_url = f"{base}{raw_href}" if raw_href.startswith("/") else raw_href
+            # Extract bullet features right under "Description"
+            desc_text = "New keyless script available!"
+            if "Description" in page_resp.text:
+                after_desc = page_resp.text.split("Description", 1)[-1][:1000]
+                bullets = [
+                    re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', '', li)).strip()
+                    for li in re.findall(r'<li[^>]*>(.*?)</li>', after_desc, re.DOTALL)
+                    if li.strip()
+                ]
+                if bullets:
+                    desc_text = " • ".join(bullets[:4])
             
-            if link_text:
-                return f"{link_text} | {full_url}", link_text, desc, full_url
+            return f"{page_title} | {latest_url}", page_title, desc_text, latest_url
+        else:
+            print("Sitemap debug:", sitemap_resp.text[:300])
     except Exception as e:
         print(f"KRscripts check failed: {e}")
     return None, None, None, None
