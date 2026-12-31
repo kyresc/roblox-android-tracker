@@ -149,7 +149,7 @@ if solara_state and solara_state != last_solara:
             "content": f"<@&{SOLARA_ROLE_ID}>",
             "embeds": [{
                 "title": f"{status_emoji} Solara Executor Status / Version Change!",
-                "description": "Official Site: https://getsolara . dev",
+                "description": "Official Site: https://getsolara.dev",
                 "color": embed_color,
                 "thumbnail": {"url": SOLARA_ICON},
                 "fields": [
@@ -157,7 +157,7 @@ if solara_state and solara_state != last_solara:
                     {"name": "Status", "value": purple_status, "inline": True},
                     {"name": "Supported Roblox Build", "value": purple_rbx, "inline": False}
                 ],
-                "footer": {"text": "Roblox Updates • Official Domain: getsolara . dev"},
+                "footer": {"text": "Roblox Updates • Official Domain: getsolara.dev"},
                 "timestamp": datetime.now(timezone.utc).isoformat()
             }]
         }, timeout=10)
@@ -193,7 +193,7 @@ if xeno_state and xeno_state != last_xeno:
             "content": f"<@&{XENO_ROLE_ID}>",
             "embeds": [{
                 "title": f"{status_emoji} Xeno Executor Status / Version Change!",
-                "description": "Official Site: https://xeno . onl",
+                "description": "Official Site: https://xeno.onl",
                 "color": embed_color,
                 "thumbnail": {"url": XENO_ICON},
                 "fields": [
@@ -201,7 +201,7 @@ if xeno_state and xeno_state != last_xeno:
                     {"name": "Status", "value": white_status, "inline": True},
                     {"name": "Supported Roblox Build", "value": white_rbx, "inline": False}
                 ],
-                "footer": {"text": "Roblox Updates • Official Domain: xeno . onl"},
+                "footer": {"text": "Roblox Updates • Official Domain: xeno.onl"},
                 "timestamp": datetime.now(timezone.utc).isoformat()
             }]
         }, timeout=10)
@@ -223,10 +223,8 @@ if delta_state and delta_state != last_delta:
     with open(DELTA_FILE, "w") as f:
         f.write(delta_state)
     if last_delta != "":
-        # 2123412 = Dark Blue (#206694)
         embed_color = 2123412 if delta_working else 15158332
         status_emoji = "🔵" if delta_working else "🔴"
-        # \u001b[1;34m = Bold Blue ANSI text (Red \u001b[1;31m if down)
         ansi_code = "\u001b[1;34m" if delta_working else "\u001b[1;31m"
 
         blue_ver = f"```ansi\n{ansi_code}{delta_ver}\u001b[0m\n```"
@@ -239,3 +237,15 @@ if delta_state and delta_state != last_delta:
             "content": f"<@&{DELTA_ROLE_ID}>",
             "embeds": [{
                 "title": f"{status_emoji} Delta Executor Status / Version Change!",
+                "description": "Official Site: https://delta-executor.com",
+                "color": embed_color,
+                "thumbnail": {"url": DELTA_ICON},
+                "fields": [
+                    {"name": "Delta Version", "value": blue_ver, "inline": True},
+                    {"name": "Status", "value": blue_status, "inline": True},
+                    {"name": "Supported Roblox Build", "value": blue_rbx, "inline": False}
+                ],
+                "footer": {"text": "Roblox Updates • Official Domain: delta-executor.com"},
+                "timestamp": datetime.now(timezone.utc).isoformat()
+            }]
+        }, timeout=10)
