@@ -287,21 +287,26 @@ def get_latest_site_script():
     try:
         headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
         resp = requests.get(SITE_URL, headers=headers, timeout=15)
+        print("Site HTTP Status:", resp.status_code)
         
-        section = resp.text.split("Recent Scripts", 1)[-1]
+        section = resp.text.split("Recent Scripts", 1)[-1] if "Recent Scripts" in resp.text else resp.text
+        
+        # Match any link pointing to a subpage of /view/krscripts/ (excluding /home)
         matches = re.findall(
-            r'<a[^>]+href="((?:https://sites\.google\.com)?/view/krscripts/[^"/]+)"[^>]*>(.*?)</a>',
+            r'<a[^>]+href="((?:https://sites\.google\.com)?/view/krscripts/([^"/#?]+))"[^>]*>(.*?)</a>',
             section,
             re.DOTALL
         )
         
         items = []
         target_url = None
-        for raw_href, raw_inner in matches:
+        for raw_href, slug, raw_inner in matches:
+            if slug.lower() == "home":
+                continue
             clean_txt = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', raw_inner)).strip()
             if not clean_txt:
                 continue
-            full_url = f"https://sites.google.com{raw_href}" if raw_href.startswith("/") else raw_href
+            full_url = f"https://sites . google . com{raw_href}" if raw_href.startswith("/") else raw_href
             full_url = full_url.replace(" . ", ".")
             if target_url is None:
                 target_url = full_url
@@ -317,14 +322,12 @@ def get_latest_site_script():
             lua_code = ""
             try:
                 sub_resp = requests.get(target_url, headers=headers, timeout=15)
-                # 1. Check if page embeds our Cloudflare /copy?s=... URL
                 embed_match = re.search(r'/copy\?s=([^"\'&\s<>]+)', sub_resp.text)
                 if embed_match:
                     raw_s = unquote(embed_match.group(1)).strip()
                     full_s = raw_s if raw_s.startswith("http") else f"https://{raw_s}"
                     lua_code = f'loadstring(game:HttpGet("{full_s}"))()'
                 else:
-                    # 2. Fallback: look for plain text loadstring(...) on the page
                     block_text = re.sub(r'</(p|div|li|br|h[1-6])>', '\n', sub_resp.text, flags=re.IGNORECASE)
                     plain_sub = html.unescape(re.sub(r'<[^>]+>', '', block_text))
                     code_match = re.search(r'(loadstring\s*\([^\n\r]+)', plain_sub)
@@ -334,6 +337,8 @@ def get_latest_site_script():
                 print(f"Subpage script fetch failed: {sub_e}")
                 
             return f"{game_name} | {target_url}", game_name, script_desc, target_url, lua_code
+        else:
+            print("No subpage links matched! Raw matches:", matches[:5])
     except Exception as e:
         print(f"KRscripts check failed: {e}")
     return None, None, None, None, ""
@@ -348,51 +353,53 @@ if os.path.exists(SCRIPTS_FILE):
     with open(SCRIPTS_FILE, "r", encoding="utf-8") as f:
         last_site = f.read().strip()
 
-if BOT_TOKEN and SCRIPTS_CHANNEL_ID and site_state and site_state != last_site:
-    if last_site == "":
+if not site_state:
+    print("STOPPED: site_state is None.")
+elif not BOT_TOKEN or not SCRIPTS_CHANNEL_ID:
+    print("STOPPED: Missing DISCORD_BOT_TOKEN or SCRIPTS_CHANNEL_ID in GitHub Secrets!")
+elif site_state == last_site:
+    print("STOPPED: site_state matches last_website_script.txt (no new script).")
+else:
+    ticks = chr(96) * 3
+    clean_code = script_code.replace("`", "").strip() if script_code else ""
+    desc_body = f"**Script:** {script_desc}\n\n🔗 **Page Link:** {script_link}"
+    if clean_code:
+        desc_body += f"\n\n📋 **Copy Script:**\n{ticks}lua\n{clean_code}\n{ticks}"
+
+    payload = {
+        "content": f"<@&{SCRIPT_ROLE_ID}>",
+        "embeds": [{
+            "title": f"📜 {script_title}",
+            "description": desc_body,
+            "color": 1752220,
+            "thumbnail": {"url": K_ICON},
+            "footer": {"text": "KRscripts • Keyless Roblox Scripts"},
+            "timestamp": datetime.now(timezone.utc).isoformat()
+        }]
+    }
+
+    url_in_code = re.search(r'https?://([^"\']+)', clean_code) if clean_code else None
+    if url_in_code:
+        short_url = url_in_code.group(1)[:94]
+        payload["components"] = [{
+            "type": 1,
+            "components": [{
+                "type": 2,
+                "style": 3,
+                "label": "Copy Script",
+                "emoji": {"name": "📋"},
+                "custom_id": f"copy:{short_url}"
+            }]
+        }]
+
+    api_url = f"https://discord . com/api/v10/channels/{SCRIPTS_CHANNEL_ID}/messages".replace(" . ", ".")
+    res = requests.post(
+        api_url,
+        headers={"Authorization": f"Bot {BOT_TOKEN}", "Content-Type": "application/json"},
+        json=payload,
+        timeout=10
+    )
+    print("Discord Bot API Status:", res.status_code, res.text)
+    if res.status_code in (200, 201):
         with open(SCRIPTS_FILE, "w", encoding="utf-8") as f:
             f.write(site_state)
-    else:
-        ticks = chr(96) * 3
-        clean_code = script_code.replace("`", "").strip() if script_code else ""
-        desc_body = f"**Script:** {script_desc}\n\n🔗 **Page Link:** {script_link}"
-        if clean_code:
-            desc_body += f"\n\n📋 **Copy Script:**\n{ticks}lua\n{clean_code}\n{ticks}"
-
-        payload = {
-            "content": f"<@&{SCRIPT_ROLE_ID}>",
-            "embeds": [{
-                "title": f"📜 {script_title}",
-                "description": desc_body,
-                "color": 1752220,
-                "thumbnail": {"url": K_ICON},
-                "footer": {"text": "KRscripts • Keyless Roblox Scripts"},
-                "timestamp": datetime.now(timezone.utc).isoformat()
-            }]
-        }
-
-        url_in_code = re.search(r'https?://([^"\']+)', clean_code) if clean_code else None
-        if url_in_code:
-            short_url = url_in_code.group(1)[:94]
-            payload["components"] = [{
-                "type": 1,
-                "components": [{
-                    "type": 2,
-                    "style": 3,
-                    "label": "Copy Script",
-                    "emoji": {"name": "📋"},
-                    "custom_id": f"copy:{short_url}"
-                }]
-            }]
-
-        api_url = f"https://discord . com/api/v10/channels/{SCRIPTS_CHANNEL_ID}/messages".replace(" . ", ".")
-        res = requests.post(
-            api_url,
-            headers={"Authorization": f"Bot {BOT_TOKEN}", "Content-Type": "application/json"},
-            json=payload,
-            timeout=10
-        )
-        print("Discord Bot API Status:", res.status_code, res.text)
-        if res.status_code in (200, 201):
-            with open(SCRIPTS_FILE, "w", encoding="utf-8") as f:
-                f.write(site_state)
