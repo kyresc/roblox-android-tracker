@@ -223,7 +223,10 @@ def get_delta_live_status():
         if match:
             ver = match.group(1)
             rbx_build = ver.split("-")[0]
-            return f"{ver} | WORKING / UPDATED | {rbx_build}", ver, "WORKING / UPDATED", rbx_build, True
+            current_android = android_ver if android_ver else last_android
+            is_working = (rbx_build == current_android) if current_android else True
+            status_text = "WORKING / UPDATED" if is_working else "PATCHED / DOWN"
+            return f"{ver} | {status_text} | {rbx_build}", ver, status_text, rbx_build, is_working
     except Exception as e:
         print(f"Delta status check failed: {e}")
     return None, None, None, None, False
