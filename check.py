@@ -342,11 +342,17 @@ if BOT_TOKEN and SCRIPTS_CHANNEL_ID and site_state and site_state != last_site:
     with open(SCRIPTS_FILE, "w", encoding="utf-8") as f:
         f.write(site_state)
     if last_site != "":
+        ticks = chr(96) * 3
+        clean_code = script_code.replace("`", "").strip() if script_code else ""
+        desc_body = f"**Script:** {script_desc}\n\n🔗 **Page Link:** {script_link}"
+        if clean_code:
+            desc_body += f"\n\n📋 **Copy Script:**\n{ticks}lua\n{clean_code}\n{ticks}"
+
         payload = {
             "content": f"<@&{SCRIPT_ROLE_ID}>",
             "embeds": [{
                 "title": f"📜 {script_title}",
-                "description": f"**Script:** {script_desc}\n\n🔗 **Page Link:** {script_link}",
+                "description": desc_body,
                 "color": 1752220,  # Turquoise (#1ABC9C)
                 "thumbnail": {"url": K_ICON},
                 "footer": {"text": "KRscripts • Keyless Roblox Scripts"},
@@ -354,7 +360,7 @@ if BOT_TOKEN and SCRIPTS_CHANNEL_ID and site_state and site_state != last_site:
             }]
         }
 
-        url_in_code = re.search(r'https?://([^"\']+)', script_code) if script_code else None
+        url_in_code = re.search(r'https?://([^"\']+)', clean_code) if clean_code else None
         if url_in_code:
             short_url = url_in_code.group(1)[:94]
             payload["components"] = [{
@@ -368,7 +374,7 @@ if BOT_TOKEN and SCRIPTS_CHANNEL_ID and site_state and site_state != last_site:
                 }]
             }]
 
-        api_url = f"https://discord.com/api/v10/channels/{SCRIPTS_CHANNEL_ID}/messages".replace(" . ", ".")
+        api_url = f"https://discord . com/api/v10/channels/{SCRIPTS_CHANNEL_ID}/messages".replace(" . ", ".")
         requests.post(
             api_url,
             headers={"Authorization": f"Bot {BOT_TOKEN}", "Content-Type": "application/json"},
