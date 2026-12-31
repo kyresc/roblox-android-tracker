@@ -276,6 +276,7 @@ if delta_state and delta_state != last_delta:
 SCRIPTS_WEBHOOK = os.environ.get("SCRIPTS_WEBHOOK")
 SCRIPT_ROLE_ID = "1588045596407636088"
 SITE_URL = "https://sites.google.com/view/krscripts"  # REMOVE SPACES
+K_ICON = "https://github.com/kyresc/roblox-android-tracker/blob/main/k.png?raw=true"  # REMOVE SPACES
 SCRIPTS_FILE = "last_website_script.txt"
 
 def get_latest_site_script():
@@ -283,10 +284,7 @@ def get_latest_site_script():
         headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
         resp = requests.get(SITE_URL, headers=headers, timeout=15)
         
-        # Slice right after "Recent Scripts"
         section = resp.text.split("Recent Scripts", 1)[-1]
-        
-        # Extract all text links pointing to /view/krscripts/<script-slug>
         matches = re.findall(
             r'<a[^>]+href="((?:https://sites\.google\.com)?/view/krscripts/[^"/]+)"[^>]*>(.*?)</a>',
             section,
@@ -298,8 +296,8 @@ def get_latest_site_script():
         for raw_href, raw_inner in matches:
             clean_txt = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', raw_inner)).strip()
             if not clean_txt:
-                continue  # Skip the thumbnail image link
-            full_url = f"https://sites.google.com{raw_href}" if raw_href.startswith("/") else raw_href
+                continue
+            full_url = f"https://sites . google . com{raw_href}" if raw_href.startswith("/") else raw_href
             full_url = full_url.replace(" . ", ".")
             if target_url is None:
                 target_url = full_url
@@ -311,12 +309,24 @@ def get_latest_site_script():
         if items and target_url:
             game_name = items[0]
             script_desc = items[1] if len(items) > 1 else "New keyless script available!"
-            return f"{game_name} | {target_url}", game_name, script_desc, target_url
+            
+            # Fetch the script subpage to extract the loadstring(...) code
+            lua_code = ""
+            try:
+                sub_resp = requests.get(target_url, headers=headers, timeout=15)
+                clean_sub = re.sub(r'<[^>]+>', '\n', sub_resp.text)
+                code_match = re.search(r'(loadstring\s*\([^\n\r]+)', clean_sub)
+                if code_match:
+                    lua_code = code_match.group(1).strip()
+            except Exception as sub_e:
+                print(f"Subpage script fetch failed: {sub_e}")
+                
+            return f"{game_name} | {target_url}", game_name, script_desc, target_url, lua_code
     except Exception as e:
         print(f"KRscripts check failed: {e}")
-    return None, None, None, None
+    return None, None, None, None, ""
 
-site_state, script_title, script_desc, script_link = get_latest_site_script()
+site_state, script_title, script_desc, script_link, script_code = get_latest_site_script()
 print(f"Latest Website Script: {site_state}")
 
 last_site = ""
@@ -328,15 +338,19 @@ if SCRIPTS_WEBHOOK and site_state and site_state != last_site:
     with open(SCRIPTS_FILE, "w", encoding="utf-8") as f:
         f.write(site_state)
     if last_site != "":
+        desc_body = f"**Script:** {script_desc}\n\n🔗 **Page Link:** {script_link}"
+        if script_code:
+            desc_body += f"\n\n📋 **Copy Script:**\n```lua\n{script_code}\n```"
+            
         requests.post(SCRIPTS_WEBHOOK, json={
             "username": "KRscripts Updates",
-            "avatar_url": ROBLOX_ICON,
+            "avatar_url": K_ICON,
             "content": f"<@&{SCRIPT_ROLE_ID}>",
             "embeds": [{
                 "title": f"📜 {script_title}",
-                "description": f"**Script:** {script_desc}\n\n🔗 **Get the Script:** {script_link}",
-                "color": 3066993,
-                "thumbnail": {"url": ROBLOX_ICON},
+                "description": desc_body,
+                "color": 1752220,  # Turquoise (#1ABC9C)
+                "thumbnail": {"url": K_ICON},
                 "footer": {"text": "KRscripts • Keyless Roblox Scripts"},
                 "timestamp": datetime.now(timezone.utc).isoformat()
             }]
