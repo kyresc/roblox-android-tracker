@@ -275,45 +275,43 @@ if delta_state and delta_state != last_delta:
 # ==========================================
 SCRIPTS_WEBHOOK = os.environ.get("SCRIPTS_WEBHOOK")
 SCRIPT_ROLE_ID = "1588045596407636088"
-SITE_URL = "https://sites.google.com/view/krscripts"  # <-- NO /home AT THE END, REMOVE SPACES
+SITE_URL = "https://sites.google.com/view/krscripts"  # REMOVE SPACES
 SCRIPTS_FILE = "last_website_script.txt"
 
 def get_latest_site_script():
     try:
         headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
-        base_url = SITE_URL.rstrip("/")
+        resp = requests.get(SITE_URL, headers=headers, timeout=15)
         
-        # 1. Fetch Google Sites sitemap.xml to get all subpage URLs
-        sitemap_resp = requests.get(f"{base_url}/sitemap.xml", headers=headers, timeout=15)
-        urls = re.findall(r'<loc>(.*?)</loc>', sitemap_resp.text)
+        # Slice right after "Recent Scripts"
+        section = resp.text.split("Recent Scripts", 1)[-1]
         
-        # Filter out the homepage so only script pages remain
-        script_pages = [u for u in urls if not u.rstrip("/").endswith("/home") and u.rstrip("/") != base_url]
+        # Extract all text links pointing to /view/krscripts/<script-slug>
+        matches = re.findall(
+            r'<a[^>]+href="((?:https://sites\.google\.com)?/view/krscripts/[^"/]+)"[^>]*>(.*?)</a>',
+            section,
+            re.DOTALL
+        )
         
-        if script_pages:
-            # Grab the newest script page (usually the last or first non-home entry; we check the latest modified one)
-            latest_url = script_pages[-1]
-            page_resp = requests.get(latest_url, headers=headers, timeout=15)
-            
-            # Extract clean page title from <title> tag
-            title_match = re.search(r'<title>(.*?)</title>', page_resp.text, re.DOTALL)
-            page_title = title_match.group(1).split(" - ")[0].strip() if title_match else latest_url.split("/")[-1]
-            
-            # Extract bullet features right under "Description"
-            desc_text = "New keyless script available!"
-            if "Description" in page_resp.text:
-                after_desc = page_resp.text.split("Description", 1)[-1][:1000]
-                bullets = [
-                    re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', '', li)).strip()
-                    for li in re.findall(r'<li[^>]*>(.*?)</li>', after_desc, re.DOTALL)
-                    if li.strip()
-                ]
-                if bullets:
-                    desc_text = " • ".join(bullets[:4])
-            
-            return f"{page_title} | {latest_url}", page_title, desc_text, latest_url
-        else:
-            print("Sitemap debug:", sitemap_resp.text[:300])
+        items = []
+        target_url = None
+        for raw_href, raw_inner in matches:
+            clean_txt = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', raw_inner)).strip()
+            if not clean_txt:
+                continue  # Skip the thumbnail image link
+            full_url = f"https://sites.google.com{raw_href}" if raw_href.startswith("/") else raw_href
+            full_url = full_url.replace(" . ", ".")
+            if target_url is None:
+                target_url = full_url
+            if full_url == target_url:
+                items.append(clean_txt)
+            else:
+                break
+                
+        if items and target_url:
+            game_name = items[0]
+            script_desc = items[1] if len(items) > 1 else "New keyless script available!"
+            return f"{game_name} | {target_url}", game_name, script_desc, target_url
     except Exception as e:
         print(f"KRscripts check failed: {e}")
     return None, None, None, None
@@ -336,7 +334,7 @@ if SCRIPTS_WEBHOOK and site_state and site_state != last_site:
             "content": f"<@&{SCRIPT_ROLE_ID}>",
             "embeds": [{
                 "title": f"📜 {script_title}",
-                "description": f"**Features:** {script_desc}\n\n🔗 **Get the Script:** {script_link}",
+                "description": f"**Script:** {script_desc}\n\n🔗 **Get the Script:** {script_link}",
                 "color": 3066993,
                 "thumbnail": {"url": ROBLOX_ICON},
                 "footer": {"text": "KRscripts • Keyless Roblox Scripts"},
