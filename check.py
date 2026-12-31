@@ -273,6 +273,8 @@ if delta_state and delta_state != last_delta:
 # ==========================================
 # 5. KRSCRIPTS WEBSITE TRACKER (GOOGLE SITES)
 # ==========================================
+import html
+
 SCRIPTS_WEBHOOK = os.environ.get("SCRIPTS_WEBHOOK")
 SCRIPT_ROLE_ID = "1588045596407636088"
 SITE_URL = "https://sites.google.com/view/krscripts"  # REMOVE SPACES
@@ -297,7 +299,7 @@ def get_latest_site_script():
             clean_txt = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', raw_inner)).strip()
             if not clean_txt:
                 continue
-            full_url = f"https://sites . google . com{raw_href}" if raw_href.startswith("/") else raw_href
+            full_url = f"https://sites.google.com{raw_href}" if raw_href.startswith("/") else raw_href
             full_url = full_url.replace(" . ", ".")
             if target_url is None:
                 target_url = full_url
@@ -310,14 +312,17 @@ def get_latest_site_script():
             game_name = items[0]
             script_desc = items[1] if len(items) > 1 else "New keyless script available!"
             
-            # Fetch the script subpage to extract the loadstring(...) code
+            # Fetch the script subpage, join inline <span> tags without newlines, and decode HTML entities
             lua_code = ""
             try:
                 sub_resp = requests.get(target_url, headers=headers, timeout=15)
-                clean_sub = re.sub(r'<[^>]+>', '\n', sub_resp.text)
-                code_match = re.search(r'(loadstring\s*\([^\n\r]+)', clean_sub)
+                block_text = re.sub(r'</(p|div|li|br|h[1-6])>', '\n', sub_resp.text, flags=re.IGNORECASE)
+                plain_sub = html.unescape(re.sub(r'<[^>]+>', '', block_text))
+                code_match = re.search(r'(loadstring\s*\([^\n\r]+)', plain_sub)
                 if code_match:
                     lua_code = code_match.group(1).strip()
+                else:
+                    print("Subpage debug:", plain_sub[-500:])
             except Exception as sub_e:
                 print(f"Subpage script fetch failed: {sub_e}")
                 
@@ -328,6 +333,7 @@ def get_latest_site_script():
 
 site_state, script_title, script_desc, script_link, script_code = get_latest_site_script()
 print(f"Latest Website Script: {site_state}")
+print(f"Extracted Lua Code: {script_code}")
 
 last_site = ""
 if os.path.exists(SCRIPTS_FILE):
