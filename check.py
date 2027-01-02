@@ -279,8 +279,8 @@ from urllib.parse import unquote
 BOT_TOKEN = os.environ.get("DISCORD_BOT_TOKEN")
 SCRIPTS_CHANNEL_ID = os.environ.get("SCRIPTS_CHANNEL_ID")
 SCRIPT_ROLE_ID = "1588045596407636088"
-SITE_URL = "https://sites.google.com/view/krscripts"  # REMOVE SPACES
-K_ICON = "https://github.com/kyresc/roblox-android-tracker/blob/main/k.png?raw=true"  # REMOVE SPACES
+SITE_URL = "https://sites.google.com/view/krscripts"
+K_ICON = "https://github.com/kyresc/roblox-android-tracker/blob/main/k.png?raw=true"
 SCRIPTS_FILE = "last_website_script.txt"
 
 def get_latest_site_script():
@@ -291,7 +291,6 @@ def get_latest_site_script():
         
         section = resp.text.split("Recent Scripts", 1)[-1] if "Recent Scripts" in resp.text else resp.text
         
-        # Match any link pointing to a subpage of /view/krscripts/ (excluding /home)
         matches = re.findall(
             r'<a[^>]+href="((?:https://sites\.google\.com)?/view/krscripts/([^"/#?]+))"[^>]*>(.*?)</a>',
             section,
@@ -306,8 +305,7 @@ def get_latest_site_script():
             clean_txt = html.unescape(re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', raw_inner))).strip()
             if not clean_txt:
                 continue
-            full_url = f"https://sites . google . com{raw_href}" if raw_href.startswith("/") else raw_href
-            full_url = full_url.replace(" . ", ".")
+            full_url = f"https://sites.google.com{raw_href}" if raw_href.startswith("/") else raw_href
             if target_url is None:
                 target_url = full_url
             if full_url == target_url:
@@ -320,8 +318,11 @@ def get_latest_site_script():
             script_desc = items[1] if len(items) > 1 else "New keyless script available!"
             
             lua_code = ""
+            yt_link = ""
             try:
                 sub_resp = requests.get(target_url, headers=headers, timeout=15)
+                
+                # 1. Extract Lua loadstring
                 embed_match = re.search(r'/copy\?s=([^"\'&\s<>]+)', sub_resp.text)
                 if embed_match:
                     raw_s = unquote(embed_match.group(1)).strip()
@@ -333,19 +334,30 @@ def get_latest_site_script():
                     code_match = re.search(r'(loadstring\s*\([^\n\r]+)', plain_sub)
                     if code_match:
                         lua_code = code_match.group(1).strip()
+
+                # 2. Extract YouTube Showcase Link from the subpage
+                yt_match = re.search(
+                    r'(https?://(?:www\.)?(?:youtube\.com/(?:watch\?v=|shorts/|embed/)|youtu\.be/)([a-zA-Z0-9_-]{11}))',
+                    sub_resp.text
+                )
+                if yt_match:
+                    yt_id = yt_match.group(2)
+                    yt_link = f"https://youtu.be{yt_id}"
+
             except Exception as sub_e:
                 print(f"Subpage script fetch failed: {sub_e}")
                 
-            return f"{game_name} | {target_url}", game_name, script_desc, target_url, lua_code
+            return f"{game_name} | {target_url}", game_name, script_desc, target_url, lua_code, yt_link
         else:
             print("No subpage links matched! Raw matches:", matches[:5])
     except Exception as e:
         print(f"KRscripts check failed: {e}")
-    return None, None, None, None, ""
+    return None, None, None, None, "", ""
 
-site_state, script_title, script_desc, script_link, script_code = get_latest_site_script()
+site_state, script_title, script_desc, script_link, script_code, yt_url = get_latest_site_script()
 print(f"Latest Website Script: {site_state}")
 print(f"Extracted Lua Code: {script_code}")
+print(f"Extracted YouTube Link: {yt_url}")
 print(f"Bot Token Loaded: {bool(BOT_TOKEN)} | Channel ID Loaded: {bool(SCRIPTS_CHANNEL_ID)}")
 
 last_site = ""
@@ -362,7 +374,10 @@ elif site_state == last_site:
 else:
     ticks = chr(96) * 3
     clean_code = script_code.replace("`", "").strip() if script_code else ""
-    desc_body = f"**Script:** {script_desc}\n\n🔗 **Page Link:** {script_link}"
+    
+    desc_body = f"**Script:** {script_desc}\n\n🔗 **Page Link:**\n{script_link}"
+    if yt_url:
+        desc_body += f"\n\n🎥 **Showcase:**\n[Watch on YouTube]({yt_url})"
     if clean_code:
         desc_body += f"\n\n📋 **Copy Script:**\n{ticks}lua\n{clean_code}\n{ticks}"
 
@@ -378,21 +393,34 @@ else:
         }]
     }
 
+    # Build Action Row Buttons (Copy Script + Optional YouTube Link Button)
+    buttons = []
     url_in_code = re.search(r'https?://([^"\']+)', clean_code) if clean_code else None
     if url_in_code:
         short_url = url_in_code.group(1)[:94]
+        buttons.append({
+            "type": 2,
+            "style": 3,
+            "label": "Copy Script",
+            "emoji": {"name": "📋"},
+            "custom_id": f"copy:{short_url}"
+        })
+    if yt_url:
+        buttons.append({
+            "type": 2,
+            "style": 5,
+            "label": "Watch Showcase",
+            "emoji": {"name": "▶️"},
+            "url": yt_url
+        })
+
+    if buttons:
         payload["components"] = [{
             "type": 1,
-            "components": [{
-                "type": 2,
-                "style": 3,
-                "label": "Copy Script",
-                "emoji": {"name": "📋"},
-                "custom_id": f"copy:{short_url}"
-            }]
+            "components": buttons
         }]
 
-    api_url = f"https://discord . com/api/v10/channels/{SCRIPTS_CHANNEL_ID}/messages".replace(" . ", ".")
+    api_url = f"https://discord.com{SCRIPTS_CHANNEL_ID}/messages"
     res = requests.post(
         api_url,
         headers={"Authorization": f"Bot {BOT_TOKEN}", "Content-Type": "application/json"},
