@@ -342,7 +342,7 @@ def get_latest_site_script():
                 )
                 if yt_match:
                     yt_id = yt_match.group(2)
-                    yt_link = f"https://youtu.be{yt_id}"
+                    yt_link = f"https://youtu.be/{yt_id}"
 
             except Exception as sub_e:
                 print(f"Subpage script fetch failed: {sub_e}")
@@ -420,7 +420,7 @@ else:
             "components": buttons
         }]
 
-    api_url = f"https://discord.com{SCRIPTS_CHANNEL_ID}/messages"
+    api_url = f"https://discord.com/api/v10/channels/{SCRIPTS_CHANNEL_ID}/messages"
     res = requests.post(
         api_url,
         headers={"Authorization": f"Bot {BOT_TOKEN}", "Content-Type": "application/json"},
